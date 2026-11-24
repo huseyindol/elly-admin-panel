@@ -290,54 +290,65 @@ export const useChatWsStore = create<ChatWsState>((set, get) => ({
 
         set(s => ({ globalSubs: [...s.globalSubs, ...personalSubs] }))
 
-        // Legacy topic sub'ları (geriye dönük uyumluluk)
-        getMyUserId()
-          .then(userId => {
-            if (!userId) return
-            if (!get().client?.connected) return
+        // Kullanıcıya özel konular — TENANT'LI. Kullanıcı numaraları her tenant veritabanında ayrı
+        // sayılır; tenant'sız eski kullanıcı konusu başka tenant'taki aynı numaralı kullanıcıya da açık
+        // olduğundan sunucu onu kaldırıyor. Sözleşme: backend
+        // docs/NEXTJS_API_GUIDE.md → "Kullanıcıya özel konular (tenant'lı)".
+        const tenantId = getGlobalCookies()[CookieEnum.TENANT_ID]
+        if (!tenantId) {
+          console.warn(
+            '[chat-ws] tenantId yok: kullanıcı konularına abone olunmadı',
+          )
+        } else {
+          getMyUserId()
+            .then(userId => {
+              if (!userId) return
+              if (!get().client?.connected) return
 
-            const legacySubs: StompSubscription[] = [
-              client.subscribe(`/topic/user/${userId}/groups/joined`, msg => {
-                try {
-                  const event = parseJoinedPayload(msg.body, userId)
-                  if (event) emitMembershipJoined(event, set)
-                } catch {
-                  // ignore parse errors
-                }
-              }),
-              client.subscribe(`/topic/user/${userId}/groups/removed`, msg => {
-                try {
-                  const event = parseRemovedPayload(msg.body)
-                  if (event) emitMembershipRemoved(event, set)
-                } catch {
-                  // ignore parse errors
-                }
-              }),
-              client.subscribe(`/topic/user/${userId}/membership`, msg => {
-                try {
-                  const event = parseMembershipPayload(msg.body)
-                  if (event) dispatchMembershipEvent(event, set)
-                } catch {
-                  // ignore parse errors
-                }
-              }),
-              // WebRTC sinyalleşme — ESAS yol topic-tabanlı (user-queue bu projede
-              // teslim etmiyor; ChatMembershipNotifier deseni). /user/queue/rtc yedek.
-              client.subscribe(`/topic/user/${userId}/rtc`, msg => {
-                try {
-                  const sig: CallSignal = JSON.parse(msg.body)
-                  set(s => ({ rtcSignal: sig, rtcSeq: s.rtcSeq + 1 }))
-                } catch {
-                  // ignore parse errors
-                }
-              }),
-            ]
+              const userTopic = `/topic/tenant/${tenantId}/user/${userId}`
+              const userSubs: StompSubscription[] = [
+                client.subscribe(`${userTopic}/groups/joined`, msg => {
+                  try {
+                    const event = parseJoinedPayload(msg.body, userId)
+                    if (event) emitMembershipJoined(event, set)
+                  } catch {
+                    // ignore parse errors
+                  }
+                }),
+                client.subscribe(`${userTopic}/groups/removed`, msg => {
+                  try {
+                    const event = parseRemovedPayload(msg.body)
+                    if (event) emitMembershipRemoved(event, set)
+                  } catch {
+                    // ignore parse errors
+                  }
+                }),
+                client.subscribe(`${userTopic}/membership`, msg => {
+                  try {
+                    const event = parseMembershipPayload(msg.body)
+                    if (event) dispatchMembershipEvent(event, set)
+                  } catch {
+                    // ignore parse errors
+                  }
+                }),
+                // WebRTC sinyalleşme — ESAS yol topic-tabanlı (user-queue bu projede
+                // teslim etmiyor; ChatMembershipNotifier deseni). /user/queue/rtc yedek.
+                client.subscribe(`${userTopic}/rtc`, msg => {
+                  try {
+                    const sig: CallSignal = JSON.parse(msg.body)
+                    set(s => ({ rtcSignal: sig, rtcSeq: s.rtcSeq + 1 }))
+                  } catch {
+                    // ignore parse errors
+                  }
+                }),
+              ]
 
-            set(s => ({ globalSubs: [...s.globalSubs, ...legacySubs] }))
-          })
-          .catch(() => {
-            // userId çekilemezse sessizce geç
-          })
+              set(s => ({ globalSubs: [...s.globalSubs, ...userSubs] }))
+            })
+            .catch(() => {
+              // userId çekilemezse sessizce geç
+            })
+        }
 
         // Kullanıcı WS bağlanmadan önce bir grup açtıysa, sub'ları şimdi at
         const { activeGroupId, activeGroupTenantId } = get()
