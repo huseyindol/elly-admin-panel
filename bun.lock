@@ -84,7 +84,7 @@
     "@humanfs/node": "^0.17.0",
     "baseline-browser-mapping": "^2.11.25",
     "browserslist": "^4.29.0",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.4.18",
     "esbuild": "^0.28.1",
     "fast-uri": "^3.1.9",
     "flatted": "^3.4.2",
@@ -95,7 +95,7 @@
     "prosemirror-view": "^1.42.3",
     "sharp": "^0.35.5",
     "uuid": "^14.0.0",
-    "websocket-driver": "^0.8.1",
+    "websocket-driver": "^0.8.2",
     "ws": "^8.23.0",
     "yaml": "^2.8.3",
   },
@@ -844,7 +844,7 @@
 
     "dom-accessibility-api": ["dom-accessibility-api@0.6.3", "", {}, "sha512-7ZgogeTnjuHbo+ct10G9Ffp0mif17idi0IyWNVA/wcwcm7NPOD/WEHVP3n7n3MhXqxoIYm8d6MuZohYWIZ4T3w=="],
 
-    "dompurify": ["dompurify@3.4.17", "", { "optionalDependencies": { "@types/trusted-types": "^2.0.7" } }, "sha512-B/pSlYVHQ58kqISD/yDjuJ1yfzI34m1gF4lAod2bwSRhiN4K5Cl3H8Af7hqB2PmTL911tdEudnnXn5FnhRoz0w=="],
+    "dompurify": ["dompurify@3.4.18", "", {"dependencies":{"@types/trusted-types":"^2.0.7"},"optionalDependencies":{"@types/trusted-types":"^2.0.7"}}, "sha512-ofe3wI/uNm68HInABYFJYqQxRw1EaKAjNdrFVKqjUY+UZurvNd2L/HuQe097s/4RivWiZyP6tT7aoT8atjfhwg=="],
 
     "dotenv": ["dotenv@18.0.5", "", { "bin": { "dotenv": "dist/index.cjs" } }, "sha512-aBrGvt6KhjxbEnatqMWOMidftwsrCiCvqh1yNIGB9QyF0J+VcWkKDMsvYOEm7ZS82oiV+BT1sTOtIlAmUlTpwQ=="],
 
@@ -1538,7 +1538,7 @@
 
     "webpack-bundle-analyzer": ["webpack-bundle-analyzer@4.10.1", "", { "dependencies": { "@discoveryjs/json-ext": "0.5.7", "acorn": "^8.0.4", "acorn-walk": "^8.0.0", "commander": "^7.2.0", "debounce": "^1.2.1", "escape-string-regexp": "^4.0.0", "gzip-size": "^6.0.0", "html-escaper": "^2.0.2", "is-plain-object": "^5.0.0", "opener": "^1.5.2", "picocolors": "^1.0.0", "sirv": "^2.0.3", "ws": "^7.3.1" }, "bin": { "webpack-bundle-analyzer": "lib/bin/analyzer.js" } }, "sha512-s3P7pgexgT/HTUSYgxJyn28A+99mmLq4HsJepMPzu0R8ImJc52QNqaFYW1Z2z2uIb1/J3eYgaAWVpaC+v/1aAQ=="],
 
-    "websocket-driver": ["websocket-driver@0.8.1", "", {"dependencies":{"safe-buffer":">=5.1.0","http-parser-js":">=0.5.1","websocket-extensions":">=0.2.0"}}, "sha512-Pp2Dio/XE6xCI5if9noFTRpnFsHI6g/bC2IPzKWWtjHodk9v8v8xOHE/XQl64fLiNuJlDSK7gsFdVB+W08Z7Zw=="],
+    "websocket-driver": ["websocket-driver@0.8.2", "", {"dependencies":{"safe-buffer":">=5.1.0","http-parser-js":">=0.5.1","websocket-extensions":">=0.2.0"}}, "sha512-ibgpDbtuNYeh1AAm5iJvtGDMKMFGytmQ5wT7Ti6idUI/qbuITYxkyrHVEYNpl58VBbjvlGz3eNFKStiuZGuLNg=="],
 
     "websocket-extensions": ["websocket-extensions@0.2.0", "", {}, "sha512-vQaTTgDDgwlrreIJAprknlnvEtZMMxfLqoxyQYnWO8dgcz2qIzQNysCpwOekz8kqLvzrZ0dcaL9hejZ+2AszCA=="],
 
