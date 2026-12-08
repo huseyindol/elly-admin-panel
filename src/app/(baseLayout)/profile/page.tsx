@@ -366,6 +366,11 @@ export default function ProfilePage() {
           </h3>
           <dl className="space-y-3">
             <InfoRow
+              label="Kullanıcı No"
+              value={`#${profile.id}`}
+              isDarkMode={isDarkMode}
+            />
+            <InfoRow
               label="Giriş Yöntemi"
               value={
                 profile.provider === 'local'
