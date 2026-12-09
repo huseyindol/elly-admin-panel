@@ -86,14 +86,27 @@ describe('RagStatusCard', () => {
     expect(
       screen.getByRole('button', { name: 'Yeniden indeksle' }),
     ).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Tümünü zorla' })).toBeDisabled()
+    expect(
+      screen.getByRole('button', { name: 'Tümünü yeniden indeksle' }),
+    ).toBeDisabled()
+  })
+
+  it('kurulmamış indekste düğmelerin pasif olma nedeni açıklanır', async () => {
+    mockStatus.mockResolvedValue(status({ ready: false }))
+    renderCard()
+    await screen.findByText('Kurulmamış')
+    expect(
+      screen.getByRole('button', { name: 'Yeniden indeksle' }),
+    ).toHaveAccessibleDescription(/İndeks kurulmadığı için/)
   })
 
   it('pendingTasks > 0: ilerleme göstergesi, butonlar pasif', async () => {
     mockStatus.mockResolvedValue(status({ pendingTasks: 2 }))
     renderCard()
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'İndeksleme sürüyor (2)',
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'İndeksleme sürüyor (2)',
+      ),
     )
     expect(
       screen.getByRole('button', { name: 'Yeniden indeksle' }),
@@ -104,6 +117,28 @@ describe('RagStatusCard', () => {
     mockStatus.mockResolvedValue(status({ lastError: 'quota aşıldı' }))
     renderCard()
     expect(await screen.findByText(/quota aşıldı/)).toBeInTheDocument()
+  })
+
+  it('kota vb. hatayla yarım kalan indeks: kısmi indeks uyarısı + lastError', async () => {
+    mockStatus.mockResolvedValue(
+      status({
+        indexedPosts: 12,
+        totalPosts: 42,
+        lastError: 'Günlük istek kotası doldu',
+      }),
+    )
+    renderCard()
+    expect(
+      await screen.findByText(/Kısmi indeks \(12\/42\)/),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/Günlük istek kotası doldu/)).toBeInTheDocument()
+  })
+
+  it('lastError yoksa eksik sayı kısmi indeks sayılmaz (boş içerikli yazılar)', async () => {
+    mockStatus.mockResolvedValue(status({ indexedPosts: 40, totalPosts: 42 }))
+    renderCard()
+    await screen.findByText('Hazır')
+    expect(screen.queryByText(/Kısmi indeks/)).toBeNull()
   })
 
   it('durum hatası alert olarak gösterilir', async () => {
@@ -122,20 +157,22 @@ describe('RagStatusCard', () => {
     )
     await waitFor(() => expect(mockReindex).toHaveBeenCalledWith(false))
     await waitFor(() => expect(toastSuccess).toHaveBeenCalled())
-    expect(await screen.findByRole('status')).toHaveTextContent('(1)')
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('(1)'),
+    )
   })
 
-  it('Tümünü zorla onaydan sonra force=true ile çağırır', async () => {
+  it('Tümünü yeniden indeksle onaydan sonra force=true ile çağırır', async () => {
     mockStatus.mockResolvedValue(status())
     mockReindex.mockResolvedValue(status({ pendingTasks: 1 }))
     renderCard()
     const user = userEvent.setup()
     await user.click(
-      await screen.findByRole('button', { name: 'Tümünü zorla' }),
+      await screen.findByRole('button', { name: 'Tümünü yeniden indeksle' }),
     )
     expect(mockReindex).not.toHaveBeenCalled()
     await user.click(
-      screen.getByRole('button', { name: 'Tümünü yeniden indeksle' }),
+      screen.getByRole('button', { name: 'Evet, tümünü yeniden indeksle' }),
     )
     await waitFor(() => expect(mockReindex).toHaveBeenCalledWith(true))
   })

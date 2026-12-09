@@ -1,12 +1,15 @@
 'use client'
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/app/_components'
 import { useAdminTheme } from '@/app/_hooks'
 import { useRagStatus, useReindexRag } from '@/app/_hooks/useAiRag'
 import { formatAbsoluteTime } from '@/app/_utils/dateUtils'
 import { describeRagError } from '@/app/_utils/rag-utils'
+
+const FOCUS_RING =
+  'outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2'
 
 /** ADMIN + SUPER_ADMIN: RAG indeks durumu ve "Yeniden indeksle". */
 export function RagStatusCard() {
@@ -15,8 +18,26 @@ export function RagStatusCard() {
   const reindex = useReindexRag()
   const [confirmForce, setConfirmForce] = useState(false)
 
-  const muted = isDarkMode ? 'text-slate-400' : 'text-gray-500'
+  const reasonId = useId()
+  const muted = isDarkMode ? 'text-slate-400' : 'text-gray-600'
   const running = (status?.pendingTasks ?? 0) > 0
+
+  // Düğmeler kapalıysa nedeni görünür metin + aria-describedby ile söylenir
+  let disabledReason: string | null = null
+  if (isLoading) disabledReason = 'İndeks durumu yükleniyor.'
+  else if (isError || !status)
+    disabledReason = 'İndeks durumu alınamadığı için indeksleme başlatılamaz.'
+  else if (!status.ready)
+    disabledReason = 'İndeks kurulmadığı için indeksleme başlatılamaz.'
+  else if (running)
+    disabledReason = 'Süren indeksleme bitince yeniden başlatabilirsiniz.'
+  else if (reindex.isPending) disabledReason = 'İndeksleme başlatılıyor.'
+  const disabled = disabledReason !== null
+  // Kota vb. hatayla yarıda kalan indeksleme (backend: lastError + eksik sayı)
+  const partial =
+    !!status?.ready &&
+    !!status.lastError &&
+    status.indexedPosts < status.totalPosts
 
   const startReindex = (force: boolean) => {
     reindex.mutate(force, {
@@ -37,8 +58,10 @@ export function RagStatusCard() {
 
   return (
     <section
+      id="rag-status"
+      tabIndex={-1}
       aria-labelledby="rag-status-title"
-      className={`rounded-xl border p-4 ${
+      className={`scroll-mt-24 rounded-xl border p-4 outline-none focus:ring-2 focus:ring-violet-500 ${
         isDarkMode
           ? 'border-slate-800 bg-slate-900/50'
           : 'border-gray-200 bg-white'
@@ -55,55 +78,77 @@ export function RagStatusCard() {
         </h2>
         {status && (
           <span
-            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+            className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
               status.ready
                 ? isDarkMode
                   ? 'bg-emerald-500/20 text-emerald-300'
-                  : 'bg-emerald-100 text-emerald-700'
+                  : 'bg-emerald-100 text-emerald-800'
                 : isDarkMode
                   ? 'bg-amber-500/20 text-amber-300'
-                  : 'bg-amber-100 text-amber-700'
+                  : 'bg-amber-100 text-amber-800'
             }`}
           >
             {status.ready ? 'Hazır' : 'Kurulmamış'}
           </span>
         )}
-        {running && (
-          <span
-            role="status"
-            className="flex items-center gap-1.5 text-xs text-violet-500"
-          >
-            <span className="h-3 w-3 animate-spin rounded-full border-2 border-violet-500/30 border-t-violet-500" />
-            İndeksleme sürüyor ({status?.pendingTasks})
-          </span>
-        )}
+        {/* Sürekli DOM'da duran canlı bölge */}
+        <span
+          role="status"
+          className={`flex items-center gap-1.5 text-xs ${
+            isDarkMode ? 'text-violet-300' : 'text-violet-700'
+          }`}
+        >
+          {running && (
+            <>
+              <span
+                aria-hidden="true"
+                className="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"
+              />
+              İndeksleme sürüyor ({status?.pendingTasks})
+            </>
+          )}
+          {isLoading && <span className="sr-only">Yükleniyor</span>}
+        </span>
 
         <div className="ml-auto flex gap-2">
           <button
             type="button"
             onClick={() => startReindex(false)}
-            disabled={!status?.ready || running || reindex.isPending}
-            className="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-violet-500 disabled:opacity-50"
+            disabled={disabled}
+            aria-describedby={disabled ? reasonId : undefined}
+            className={`rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-medium text-white transition-colors enabled:hover:bg-violet-500 disabled:cursor-not-allowed ${FOCUS_RING} ${
+              isDarkMode
+                ? 'disabled:bg-slate-700 disabled:text-slate-200'
+                : 'disabled:bg-gray-200 disabled:text-gray-700'
+            }`}
           >
             Yeniden indeksle
           </button>
           <button
             type="button"
             onClick={() => setConfirmForce(true)}
-            disabled={!status?.ready || running || reindex.isPending}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50 ${
+            disabled={disabled}
+            aria-describedby={disabled ? reasonId : undefined}
+            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed ${FOCUS_RING} ${
               isDarkMode
-                ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                ? 'bg-slate-800 text-slate-200 enabled:hover:bg-slate-700 disabled:text-slate-400'
+                : 'bg-gray-100 text-gray-800 enabled:hover:bg-gray-200 disabled:text-gray-600'
             }`}
           >
-            Tümünü zorla
+            Tümünü yeniden indeksle
           </button>
         </div>
       </div>
 
+      {disabledReason && (
+        <p id={reasonId} className={`mb-3 text-xs ${muted}`}>
+          {disabledReason}
+        </p>
+      )}
+
       {isLoading && (
         <div
+          aria-hidden="true"
           className={`h-16 w-full animate-pulse rounded-lg ${
             isDarkMode ? 'bg-slate-800' : 'bg-slate-200'
           }`}
@@ -113,7 +158,7 @@ export function RagStatusCard() {
       {isError && (
         <p
           role="alert"
-          className={`text-sm ${isDarkMode ? 'text-rose-300' : 'text-rose-600'}`}
+          className={`text-sm ${isDarkMode ? 'text-rose-300' : 'text-rose-700'}`}
         >
           {describeRagError(error).message}
         </p>
@@ -147,21 +192,37 @@ export function RagStatusCard() {
             label="Model"
             value={`${status.embeddingModel} · ${status.dimensions}`}
             dark={isDarkMode}
+            breakAll
           />
         </dl>
       )}
 
       {status?.lastError && (
-        <p
-          className={`mt-3 rounded-lg p-2 text-xs ${
+        <div
+          className={`mt-3 break-words rounded-lg p-3 text-sm ${
             isDarkMode
               ? 'bg-rose-500/10 text-rose-300'
               : 'bg-rose-50 text-rose-700'
           }`}
         >
-          Son hata ({formatAbsoluteTime(status.lastErrorAt)}):{' '}
-          {status.lastError}
-        </p>
+          {partial && (
+            <p className="mb-1 font-semibold">
+              Kısmi indeks ({status.indexedPosts}/{status.totalPosts}): bazı
+              yazılar indekslenemedi.
+            </p>
+          )}
+          <p>
+            Son hata ({formatAbsoluteTime(status.lastErrorAt)}):{' '}
+            {status.lastError}
+          </p>
+          {partial && (
+            <p className="mt-1">
+              Sorun giderildiğinde (ör. günlük AI kotası yenilendiğinde)
+              &quot;Yeniden indeksle&quot; ile kalan yazıları
+              tamamlayabilirsiniz.
+            </p>
+          )}
+        </div>
       )}
 
       <ConfirmDialog
@@ -170,7 +231,7 @@ export function RagStatusCard() {
         onConfirm={() => startReindex(true)}
         title="Tüm yazılar yeniden indekslensin mi?"
         message="Değişmeyenler dahil tüm yazılar yeniden embed edilir; AI kotasından token harcar. Yalnızca embedding modeli değiştiğinde veya indeks bozulduğunda gereklidir."
-        confirmText="Tümünü yeniden indeksle"
+        confirmText="Evet, tümünü yeniden indeksle"
         variant="warning"
         isLoading={reindex.isPending}
       />
@@ -182,18 +243,22 @@ function Stat({
   label,
   value,
   dark,
-}: Readonly<{ label: string; value: string; dark: boolean }>) {
+  breakAll = false,
+}: Readonly<{
+  label: string
+  value: string
+  dark: boolean
+  breakAll?: boolean
+}>) {
   return (
     <div>
-      <dt
-        className={`text-[11px] ${dark ? 'text-slate-400' : 'text-gray-500'}`}
-      >
+      <dt className={`text-sm ${dark ? 'text-slate-400' : 'text-gray-600'}`}>
         {label}
       </dt>
       <dd
         className={`mt-0.5 font-mono text-sm font-semibold ${
-          dark ? 'text-white' : 'text-gray-900'
-        }`}
+          breakAll ? 'break-all' : ''
+        } ${dark ? 'text-white' : 'text-gray-900'}`}
       >
         {value}
       </dd>

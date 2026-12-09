@@ -37,6 +37,8 @@ export function splitAnswerCitations(
 export interface RagErrorView {
   title: string
   message: string
+  /** 422 RAG_INDEX_UNAVAILABLE — arayüz rol bazlı yönlendirme gösterir */
+  indexUnavailable?: boolean
 }
 
 interface ErrorLike {
@@ -51,10 +53,14 @@ export function describeRagError(error: unknown): RagErrorView {
   const message = e.message || 'Beklenmeyen bir hata oluştu.'
 
   if (e.errorCode === 'RAG_INDEX_UNAVAILABLE') {
+    // İki neden: pgvector kurulmamış ya da geçerli model için indeks boş
+    // ("yeniden indeksleme gerekiyor") — backend'in Türkçe mesajı gösterilir.
     return {
       title: 'İçerik indeksi henüz hazır değil',
       message:
-        'Bu sitede yazı indeksi (pgvector) henüz kurulmamış. Bir yönetici kurulumu tamamlayıp yazıları indeksledikten sonra soru sorabilirsiniz.',
+        e.message ||
+        'Yazı indeksi bu site için henüz kullanılamıyor; kurulum veya yeniden indeksleme gerekiyor.',
+      indexUnavailable: true,
     }
   }
   if (e.errorCode === 'AI_GENERATION_FAILED') {

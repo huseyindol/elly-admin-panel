@@ -153,9 +153,15 @@ describe('describeRagError', () => {
     new ApiError(message, { status, errorCode })
 
   it('RAG_INDEX_UNAVAILABLE → indeks hazır değil açıklaması', () => {
-    expect(describeRagError(api(422, 'RAG_INDEX_UNAVAILABLE')).title).toMatch(
-      /indeksi henüz hazır değil/,
+    const view = describeRagError(
+      api(422, 'RAG_INDEX_UNAVAILABLE', 'Yeniden indeksleme gerekiyor.'),
     )
+    expect(view.title).toMatch(/indeksi henüz hazır değil/)
+    expect(view.message).toBe('Yeniden indeksleme gerekiyor.')
+    expect(view.indexUnavailable).toBe(true)
+    expect(
+      describeRagError({ errorCode: 'RAG_INDEX_UNAVAILABLE' }).message,
+    ).toMatch(/yeniden indeksleme gerekiyor/)
   })
 
   it('AI_GENERATION_FAILED → backend mesajı gösterilir', () => {

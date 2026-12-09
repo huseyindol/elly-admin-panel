@@ -123,10 +123,12 @@ describe('AiAskClient', () => {
     renderClient()
     await ask('Nasıl seçiliyor?')
 
-    const cite = await screen.findByRole('link', { name: 'Kaynak 12' })
+    const cite = await screen.findByRole('link', {
+      name: '[12] Kaynak: Multi-tenant',
+    })
     expect(cite).toHaveAttribute('href', '#rag-source-12')
     expect(cite).toHaveTextContent('[12]')
-    expect(screen.queryByRole('link', { name: 'Kaynak 99' })).toBeNull()
+    expect(screen.queryByRole('link', { name: /\[99\]/ })).toBeNull()
     expect(screen.getByText(/Ayrıca \[99\] başka/)).toBeInTheDocument()
   })
 
@@ -152,7 +154,7 @@ describe('AiAskClient', () => {
     const { container } = renderClient()
     await ask('Güvenlik testi')
 
-    await screen.findByRole('link', { name: 'Kaynak 12' })
+    await screen.findByRole('link', { name: '[12] Kaynak: Multi-tenant' })
     expect(container.querySelector('img')).toBeNull()
     expect(container.querySelector('script')).toBeNull()
     expect(container.querySelector('a[href^="javascript" i]')).toBeNull()
@@ -161,7 +163,35 @@ describe('AiAskClient', () => {
     expect(text).toContain('<img src=x onerror=alert(1)>')
     expect(text).toContain('[a](javascript:alert(1))')
     expect(text).toContain('[999]')
-    expect(screen.queryByRole('link', { name: 'Kaynak 999' })).toBeNull()
+    expect(screen.queryByRole('link', { name: /\[999\]/ })).toBeNull()
+  })
+
+  it('canlı bölge her zaman DOM’da; yanıt gelince kısa özet okunur', async () => {
+    mockAsk.mockResolvedValueOnce(answer())
+    renderClient()
+    const live = screen.getByRole('status')
+    expect(live).toBeEmptyDOMElement()
+    await ask('Nasıl seçiliyor?')
+    await waitFor(() => expect(live).toHaveTextContent('Yanıt hazır, 2 kaynak'))
+  })
+
+  it('atıf tıklanınca kaynak öğesine odaklanır; skor tr-TR biçiminde', async () => {
+    mockAsk.mockResolvedValueOnce(answer())
+    renderClient()
+    await ask('Nasıl seçiliyor?')
+    const user = userEvent.setup()
+    await user.click(
+      await screen.findByRole('link', { name: '[12] Kaynak: Multi-tenant' }),
+    )
+    expect(document.getElementById('rag-source-12')).toHaveFocus()
+    expect(screen.getByText(/Benzerlik: 0,80/)).toBeInTheDocument()
+  })
+
+  it('boş soruda Sor düğmesinin pasif olma nedeni açıklanır', () => {
+    renderClient()
+    expect(
+      screen.getByRole('button', { name: 'Sor' }),
+    ).toHaveAccessibleDescription(/Göndermek için bir soru yazın/)
   })
 
   it('answered=false: "bulunamadı" başlığı ve ipucu gösterilir', async () => {
@@ -212,6 +242,34 @@ describe('AiAskClient', () => {
     await ask('Bir soru')
     expect(await screen.findByRole('alert')).toHaveTextContent(title)
   })
+
+  it.each([
+    [3, /İçerik İndeksi/, 'link'],
+    [2, /yöneticiye başvurun/, 'text'],
+  ])(
+    'RAG_INDEX_UNAVAILABLE: rol %i için yönlendirme gösterilir',
+    async (level, hint, kind) => {
+      roleLevel = level
+      mockAsk.mockRejectedValueOnce(
+        new ApiError('Yeniden indeksleme gerekiyor.', {
+          errorCode: 'RAG_INDEX_UNAVAILABLE',
+          status: 422,
+        }),
+      )
+      renderClient()
+      await ask('Bir soru')
+      const alert = await screen.findByRole('alert')
+      expect(alert).toHaveTextContent('Yeniden indeksleme gerekiyor.')
+      if (kind === 'link') {
+        expect(screen.getByRole('link', { name: hint })).toHaveAttribute(
+          'href',
+          '#rag-status',
+        )
+      } else {
+        expect(alert).toHaveTextContent(hint)
+      }
+    },
+  )
 
   it('ApiError örneği de eşlenir', async () => {
     mockAsk.mockRejectedValueOnce(
