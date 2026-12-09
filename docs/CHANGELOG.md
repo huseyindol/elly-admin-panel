@@ -35,6 +35,9 @@ Kayıt formatı:
 
 ### Added
 
+- **İçeriğe Sor (RAG)** — `/ai-ask` sayfası: yazılar hakkında soru sorulur, backend (`POST /api/v1/ai/rag/ask`, pgvector + Gemini) ilgili yazılara dayanarak yanıt ve kaynak listesi döner. Cevap düz metin olarak render edilir (HTML yorumlanmaz); `[postId]` atıfları kaynak listesine bağlanır, kaynaklar `/posts/{id}/edit`'e gider; `requestId` ADMIN+ için `/ai-logs?q=` linkidir. Menü `posts:create || posts:update` ile görünür (Sidebar `anyPermission`).
+  - ADMIN+ için `RagStatusCard`: indeksli/toplam yazı, chunk, son indeksleme, model, `lastError`; "Yeniden indeksle" ve onaylı "Tümünü zorla" (`POST /ai/rag/reindex?force=`), `pendingTasks > 0` iken 4 sn'de bir `GET /ai/rag/status` yoklaması.
+  - `ai-rag.services.ts`, `useAiRag.ts`, `schemas/ai-rag.schema.ts`, `_utils/rag-utils.ts` (atıf ayrıştırma + `RAG_INDEX_UNAVAILABLE`/`AI_GENERATION_FAILED`/409/429 hata metinleri); AI log filtresine `rag-embed-query`, `rag-answer`, `rag-embed-post`. Sözleşme: `elly-backend/docs/NEXTJS_API_GUIDE.md` → "RAG — İçeriğe Sor".
 - **Post Canlı Site Önizlemesi (`PostPreviewModal.tsx`)** — `/posts/new` ve `/posts/[id]/edit` ekranlarında girilen başlık, slug, kapak görseli, kategori, açıklama, yazar, yayın tarihi, okuma süresi ve HTML içeriğin `elly-tenant` (`/makaleler/[slug]`) üzerindeki gerçek görünümünü **Masaüstü (`Desktop`)** ve **Mobil Web (`390px`)** çerçevelerinde, **Açık / Koyu** tema geçişiyle kaydetmeden önce birebir inceleme ve okuma imkânı eklendi.
 - **Chat Ban (TC)** — Tenant Chat sohbetinde GUEST/VISITOR banla/ban kaldır:
   - `chat.services.ts` — `banUserService` / `unbanUserService` / `listBansService` (URL-tenant: `/api/v1/chat/tenant/{tid}`)

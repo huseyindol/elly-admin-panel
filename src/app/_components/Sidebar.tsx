@@ -19,6 +19,8 @@ interface MenuItem {
   href: string
   /** Bu menü öğesinin görünmesi için gerekli permission (module:action) */
   permission?: string
+  /** Bu izinlerden herhangi biri yeterli (ör. posts:create | posts:update) */
+  anyPermission?: string[]
   /** Bu menü öğesinin görünmesi için gereken rollerden en az biri
    *  (ör. ['ADMIN', 'SUPER_ADMIN'] — backend rol kısıtlı endpoint'ler için) */
   roles?: string[]
@@ -94,6 +96,13 @@ const menuGroups: MenuGroup[] = [
         label: 'Yazılar',
         href: '/posts',
         permission: `${MODULES.POSTS}:read`,
+      },
+      {
+        icon: Icons.Search,
+        label: 'İçeriğe Sor',
+        href: '/ai-ask',
+        // RAG ask: posts:create veya posts:update (EDITOR+)
+        anyPermission: [`${MODULES.POSTS}:create`, `${MODULES.POSTS}:update`],
       },
       {
         icon: Icons.BarChart,
@@ -249,6 +258,10 @@ function PermissionMenuItem({
   // Rol kısıtlı öğe (ör. AI Logları) — gereken rollerden hiçbiri yoksa gizle
   if (item.roles && !item.roles.some(r => roles.includes(r))) return null
 
+  if (item.anyPermission) {
+    return <PermissionGate any={item.anyPermission}>{navLink}</PermissionGate>
+  }
+
   // permission tanımlı değilse (Dashboard, Ayarlar vb.) doğrudan göster
   if (!item.permission) return navLink
 
@@ -269,13 +282,17 @@ function MenuGroupSection({
   onClose: () => void
   isCollapsed: boolean
 }>) {
-  const { hasPermission, isSuperAdmin, roles } = usePermission()
+  const { hasPermission, hasAnyPermission, isSuperAdmin, roles } =
+    usePermission()
 
   // Gruptaki görünür öğe sayısını hesapla (rol kısıtlı öğeler rol yoksa gizli)
   const visibleItems = group.items.filter(
     item =>
       (!item.roles || item.roles.some(r => roles.includes(r))) &&
-      (!item.permission || isSuperAdmin() || hasPermission(item.permission)),
+      (!item.permission || isSuperAdmin() || hasPermission(item.permission)) &&
+      (!item.anyPermission ||
+        isSuperAdmin() ||
+        hasAnyPermission(...item.anyPermission)),
   )
 
   // Hiçbir öğe görünmüyorsa grubu gizle
